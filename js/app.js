@@ -19,6 +19,7 @@ const store = {
 const settings = {
   mode: store.get('mode', 'free'), len: store.get('len', 5), theme: store.get('theme', 'system'),
   sound: store.get('sound', true), volume: store.get('volume', 0.6),
+  level: store.get('level', 0), freeHints: store.get('freeHints', false),
 };
 const stats = store.get('stats', { played: 0, won: 0, streak: 0, bestStreak: 0, bestScore: 0 });
 let sessionScore = 0;
@@ -45,8 +46,11 @@ async function newGame() {
     answer = dailyAnswer(list.answers, day);
     saved = store.get(`daily.${n}.${day}`, null);
   } else {
-    do answer = list.answers[Math.floor(Math.random() * list.answers.length)];
-    while (answer === lastAnswer && list.answers.length > 1);
+    // answers staat op volgorde van gangbaar naar zeldzaam: niveau 0/1/2 = eerste/middelste/laatste derde
+    const third = Math.ceil(list.answers.length / 3);
+    const pool = list.answers.slice(settings.level * third, (settings.level + 1) * third);
+    do answer = pool[Math.floor(Math.random() * pool.length)];
+    while (answer === lastAnswer && pool.length > 1);
     lastAnswer = answer;
   }
   game = { answer, n, day, rows: saved?.rows ?? [], revealed: [], over: saved?.over ?? false, won: saved?.won ?? false };
@@ -109,6 +113,7 @@ function render(skipRow = -1) {
   $('streak').textContent = stats.streak;
   $('score').textContent = sessionScore;
   $('hintBtn').disabled = settings.mode === 'daily' || over;
+  $('hintBtn').setAttribute('aria-label', settings.freeHints ? 'Hint: onthul een letter (gratis)' : `Hint: onthul een letter (kost ${HINT_COST} punten)`);
 }
 
 const KB = ['qwertyuiop', 'asdfghjkl', [...'zxcvbnm', 'back']];
@@ -206,7 +211,6 @@ async function submit() {
     render();
     shakeRow();
     sfx.invalid();
-    toast(`${up(word)} staat niet in het woordenboek`, 2200);
     $('sr').textContent = `${up(word)} is geen geldig woord. Probeer opnieuw.`;
     return;
   }
@@ -282,13 +286,14 @@ function hint() {
   if (busy || game.over || settings.mode === 'daily') return;
   const k = known(game.answer, game.rows, game.revealed);
   const open = k.map((t, i) => (t ? -1 : i)).filter((i) => i >= 0);
-  if (open.length <= 1) { toast('Geen hints meer voor dit woord'); return; }
-  if (sessionScore < HINT_COST) { sfx.back(); toast(`Niet genoeg punten voor een hint (${HINT_COST} nodig)`, 2200); return; }
+  if (!open.length) { toast('Alle letters zijn al bekend'); return; }
+  const cost = settings.freeHints ? 0 : HINT_COST;
+  if (sessionScore < cost) { sfx.back(); toast(`Niet genoeg punten voor een hint (${cost} nodig)`, 2200); return; }
   const pos = open[Math.floor(Math.random() * open.length)];
   game.revealed.push(pos);
-  sessionScore -= HINT_COST;
+  sessionScore -= cost;
   sfx.hint();
-  toast(`Hint: ${up(tiles(game.answer)[pos])} op plek ${pos + 1} (−${HINT_COST} punten)`, 2500);
+  toast(`Hint: ${up(tiles(game.answer)[pos])} op plek ${pos + 1}${cost ? ` (−${cost} punten)` : ''}`, 2500);
   render();
 }
 
@@ -342,17 +347,22 @@ function setupMenu() {
     form.len.value = String(settings.len);
     form.theme.value = settings.theme;
     $('soundOn').checked = settings.sound;
+    form.level.value = String(settings.level);
+    $('freeHints').checked = settings.freeHints;
     $('volume').value = settings.volume;
     renderStats();
     $('menu').showModal();
   });
   form.addEventListener('change', (e) => {
     const { name, id } = e.target;
-    if (name === 'mode' || name === 'len') {
+    if (name === 'mode' || name === 'len' || name === 'level') {
       settings.mode = form.mode.value;
       settings.len = Number(form.len.value);
-      store.set('mode', settings.mode); store.set('len', settings.len);
+      settings.level = Number(form.level.value);
+      store.set('mode', settings.mode); store.set('len', settings.len); store.set('level', settings.level);
       newGame();
+    } else if (id === 'freeHints') {
+      settings.freeHints = e.target.checked; store.set('freeHints', settings.freeHints); render();
     } else if (name === 'theme') {
       settings.theme = form.theme.value; store.set('theme', settings.theme); applyTheme();
     } else if (id === 'soundOn') {

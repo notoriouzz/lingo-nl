@@ -9,7 +9,10 @@ Nederlandstalig woordspel in Lingo-stijl, speelbaar in de browser (gemaakt voor 
   Geen markering: letter zit er niet in. Dubbele letters worden nooit vaker gemarkeerd dan ze in het woord voorkomen.
 - Je letter komt in het vakje met het gele kader; tik op een vakje om daar verder te typen.
 - Bestaat je woord niet, dan trilt de rij en begin je die rij opnieuw (geen beurt kwijt).
-- Bekende letters worden vaag voorgevuld in de volgende rij. Het lampje geeft een hint: dat kost 5 punten en kan alleen als je die punten hebt.
+- Bekende letters worden vaag voorgevuld in de volgende rij. Het lampje geeft een hint (ook voor de laatste onbekende letter):
+  dat kost 5 punten en kan alleen als je die punten hebt, of is gratis als je "Gratis hints" aanzet.
+- Moeilijkheid (vrij spel): Gemakkelijk (standaard), Gevorderd of Moeilijk. De oplossingen zijn gesorteerd op hoe gangbaar
+  ze zijn; elk niveau gebruikt een derde van de lijst.
 
 ## Spelvormen
 - **Vrij spel**: willekeurige woorden achter elkaar. 25 punten per geraden woord; score per sessie, reeks en beste score worden bewaard.

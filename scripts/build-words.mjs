@@ -41,7 +41,9 @@ const common = new Set([...nlRank.keys()].filter(dutch));
 await mkdir('words', { recursive: true });
 for (const n of LENGTHS) {
   const valid = [...new Set(all.filter((w) => plain(w) && tiles(w).length === n))].sort();
-  const answers = valid.filter((w) => baseSet.has(w) && common.has(w) && !BLOCK.has(w));
+  // gesorteerd van meest naar minst gangbaar; de app deelt dit op in gemakkelijk / gevorderd / moeilijk
+  const answers = valid.filter((w) => baseSet.has(w) && common.has(w) && !BLOCK.has(w))
+    .sort((a, b) => nlRank.get(a) - nlRank.get(b));
   await writeFile(`words/${n}.json`, JSON.stringify({ answers, valid }));
   console.log(`${n} letters: ${answers.length} oplossingen, ${valid.length} geldige woorden`);
 }

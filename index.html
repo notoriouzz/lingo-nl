@@ -78,6 +78,20 @@
       </fieldset>
 
       <fieldset>
+        <legend>Moeilijkheid (vrij spel)</legend>
+        <div class="seg">
+          <label><input type="radio" name="level" value="0"><span>Gemakkelijk</span></label>
+          <label><input type="radio" name="level" value="1"><span>Gevorderd</span></label>
+          <label><input type="radio" name="level" value="2"><span>Moeilijk</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Hints</legend>
+        <label class="row"><input type="checkbox" id="freeHints"> Gratis hints (kosten geen punten)</label>
+      </fieldset>
+
+      <fieldset>
         <legend>Thema</legend>
         <div class="seg">
           <label><input type="radio" name="theme" value="system"><span>Systeem</span></label>
@@ -107,7 +121,8 @@
             <li><span class="demo">A</span> geen markering: letter zit niet in het woord.</li>
           </ul>
           <p>Tik op een vakje om te kiezen waar je volgende letter komt (het gele kader).</p>
-          <p>Bestaat je woord niet, dan tril je rij en begin je die rij opnieuw. Elk geraden woord is 25 punten; een hint kost 5 punten en kan alleen als je genoeg punten hebt.</p>
+          <p>Bestaat je woord niet, dan trilt de rij en begin je die rij opnieuw. Elk geraden woord is 25 punten; een hint kost 5 punten (tenzij gratis hints aan staat) en kan alleen als je genoeg punten hebt.</p>
+          <p>Moeilijkheid: Gemakkelijk geeft de meest gangbare woorden, Moeilijk de minst gangbare.</p>
           <p>Woord van de dag: voor iedereen hetzelfde, één keer per dag per woordlengte.</p>
         </div>
       </details>
