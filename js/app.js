@@ -1,5 +1,7 @@
-import { tiles, score, mergeKeys, known, dayNumber, dailyAnswer, shareText } from './logic.js';
-import { unlock, setVolume, setEnabled, sfx } from './audio.js';
+// ?v=<commit> uit index.html (ingevuld bij deploy) doorgeven, zodat een update nooit uit de browsercache komt.
+const V = new URL(import.meta.url).search;
+const { tiles, score, mergeKeys, known, dayNumber, dailyAnswer, shareText } = await import(`./logic.js${V}`);
+const { unlock, setVolume, setEnabled, sfx } = await import(`./audio.js${V}`);
 
 const TRIES = 5, POINTS = 25, HINT_COST = 5;
 const $ = (id) => document.getElementById(id);
@@ -26,7 +28,7 @@ const up = (t) => t.toUpperCase();
 
 async function loadList(n) {
   if (!lists[n]) {
-    const r = await fetch(`words/${n}.json`);
+    const r = await fetch(`words/${n}.json${V}`);
     if (!r.ok) throw new Error('Woordenlijst laden mislukt');
     const d = await r.json();
     lists[n] = { answers: d.answers, valid: new Set(d.valid) };
