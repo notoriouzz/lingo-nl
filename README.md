@@ -4,7 +4,7 @@ Nederlandstalig woordspel in Lingo-stijl, speelbaar in de browser (gemaakt voor 
 **Spelen:** https://notoriouzz.github.io/lingo-nl/
 
 ## Spelregels
-- Raad een woord van 5, 6 of 7 letters (instelbaar) in 5 pogingen. De eerste letter staat er al.
+- Raad een woord van 5, 6 of 7 letters (instelbaar) in 5 pogingen. De eerste letter staat er als hulp; je mag elk bestaand woord typen, ook met een andere beginletter.
 - **Groen**: goede letter op de goede plek. **Gele cirkel**: letter zit erin, maar op een andere plek.
   Geen markering: letter zit er niet in. Dubbele letters worden nooit vaker gemarkeerd dan ze in het woord voorkomen.
 - Je letter komt in het vakje met het gele kader; tik op een vakje om daar verder te typen.

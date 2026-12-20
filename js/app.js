@@ -61,11 +61,10 @@ async function newGame() {
   }
 }
 
-/** Lege invoerrij: vakje 0 is de gegeven letter, de cursor (geel kader) staat op vakje 1. */
+/** Lege invoerrij; de gegeven eerste letter staat er alleen als vage hulp, typen begint in vakje 0. */
 function resetInput() {
   game.input = Array(game.n).fill(null);
-  game.input[0] = tiles(game.answer)[0];
-  game.cursor = 1;
+  game.cursor = 0;
 }
 
 /* ---------- tekenen ---------- */
@@ -175,8 +174,8 @@ function press(k) {
   const { input, n } = game;
   if (k === 'enter') return submit();
   if (k === 'back') {
-    // wis het gemarkeerde vakje; is dat leeg, ga eerst één terug (vakje 0 blijft staan)
-    if (game.cursor >= n || !input[game.cursor]) game.cursor = Math.max(1, Math.min(game.cursor, n) - 1);
+    // wis het gemarkeerde vakje; is dat leeg, ga eerst één terug
+    if (game.cursor >= n || !input[game.cursor]) game.cursor = Math.max(0, Math.min(game.cursor, n) - 1);
     input[game.cursor] = null;
     sfx.back(); render();
     return;
@@ -191,7 +190,7 @@ function press(k) {
 
 function selectTile(e) {
   const t = e.target.closest('.row.current .tile');
-  if (!t || busy || game.over || t.dataset.i === '0') return;
+  if (!t || busy || game.over) return;
   unlock();
   game.cursor = Number(t.dataset.i);
   render();
