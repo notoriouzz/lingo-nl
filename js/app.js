@@ -6,8 +6,8 @@ const $ = (id) => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const darkMq = matchMedia('(prefers-color-scheme: dark)');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const LABEL = { correct: 'goed', present: 'verkeerde plek', absent: 'niet in woord', invalid: 'ongeldig' };
-const CLASS = { correct: 'hit', present: 'near', absent: 'miss', invalid: 'invalid' };
+const LABEL = { correct: 'goed', present: 'verkeerde plek', absent: 'niet in woord' };
+const CLASS = { correct: 'hit', present: 'near', absent: 'miss' };
 
 const store = {
   get(k, d) { try { const v = localStorage.getItem('lingo.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
@@ -47,8 +47,8 @@ async function newGame() {
     while (answer === lastAnswer && list.answers.length > 1);
     lastAnswer = answer;
   }
-  const first = tiles(answer)[0];
-  game = { answer, n, day, rows: saved?.rows ?? [], input: [first], revealed: [], hints: 0, over: saved?.over ?? false, won: saved?.won ?? false };
+  game = { answer, n, day, rows: saved?.rows ?? [], revealed: [], over: saved?.over ?? false, won: saved?.won ?? false };
+  resetInput();
   $('board').style.setProperty('--n', n);
   $('after').hidden = true;
   busy = false;
@@ -57,6 +57,13 @@ async function newGame() {
     toast(game.won ? 'Je hebt het woord van vandaag al geraden!' : `Het woord van vandaag was ${up(answer)}.`, 3000);
     showAfter();
   }
+}
+
+/** Lege invoerrij: vakje 0 is de gegeven letter, de cursor (geel kader) staat op vakje 1. */
+function resetInput() {
+  game.input = Array(game.n).fill(null);
+  game.input[0] = tiles(game.answer)[0];
+  game.cursor = 1;
 }
 
 /* ---------- tekenen ---------- */
@@ -68,29 +75,30 @@ function tileEl(letter, cls = '', label = '') {
     const s = document.createElement('span');
     s.textContent = up(letter);
     d.append(s);
-    if (letter === 'ij') d.classList.add('ij');
   }
   d.setAttribute('aria-label', letter ? `${up(letter)}${label ? ', ' + label : ''}` : 'leeg');
   return d;
 }
 
 function render(skipRow = -1) {
-  const { n, rows, input, over } = game;
+  const { n, rows, input, over, cursor } = game;
   const hints = known(game.answer, rows, game.revealed);
   const board = $('board');
   board.replaceChildren();
   for (let r = 0; r < TRIES; r++) {
     const row = document.createElement('div');
-    row.className = 'row';
+    row.className = r === rows.length && !over ? 'row current' : 'row';
     row.setAttribute('role', 'row');
     for (let i = 0; i < n; i++) {
       if (r < rows.length) {
         const t = tiles(rows[r].guess)[i], s = rows[r].result[i];
         row.append(tileEl(t, r === skipRow ? '' : CLASS[s], r === skipRow ? '' : LABEL[s]));
       } else if (r === rows.length && !over) {
-        if (input[i]) row.append(tileEl(input[i], i === input.length - 1 ? 'active' : ''));
-        else if (hints[i]) row.append(tileEl(hints[i], 'hint', 'hint'));
-        else row.append(tileEl('', 'empty'));
+        const act = i === cursor ? ' active' : '';
+        const el = input[i] ? tileEl(input[i], act) : hints[i] ? tileEl(hints[i], 'hint' + act, 'hint') : tileEl('', 'empty' + act);
+        el.dataset.i = i;
+        if (act) el.setAttribute('aria-current', 'true');
+        row.append(el);
       } else row.append(tileEl(''));
     }
     board.append(row);
@@ -102,7 +110,7 @@ function render(skipRow = -1) {
   $('hintBtn').disabled = settings.mode === 'daily' || over;
 }
 
-const KB = ['qwertyuiop', 'asdfghjkl', ['ij', ...'zxcvbnm', 'back']];
+const KB = ['qwertyuiop', 'asdfghjkl', [...'zxcvbnm', 'back']];
 function buildKeyboard() {
   const kb = $('keyboard');
   KB.forEach((row) => {
@@ -162,42 +170,52 @@ function press(k) {
   unlock();
   if (busy) return;
   if (game.over) { if (k === 'enter' && settings.mode === 'free') newGame(); return; }
-  const inp = game.input;
+  const { input, n } = game;
   if (k === 'enter') return submit();
   if (k === 'back') {
-    if (inp.length > 1) { inp.pop(); sfx.back(); render(); }
+    // wis het gemarkeerde vakje; is dat leeg, ga eerst één terug (vakje 0 blijft staan)
+    if (game.cursor >= n || !input[game.cursor]) game.cursor = Math.max(1, Math.min(game.cursor, n) - 1);
+    input[game.cursor] = null;
+    sfx.back(); render();
     return;
   }
-  // i gevolgd door j wordt één IJ-vakje (vakje 0 is de gegeven letter en blijft staan)
-  if (k === 'j' && inp.length > 1 && inp[inp.length - 1] === 'i') inp[inp.length - 1] = 'ij';
-  else if (inp.length < game.n) inp.push(k);
-  else return;
+  if (game.cursor >= n) return;
+  input[game.cursor] = k; // de letter komt in het gemarkeerde vakje
+  const next = input.findIndex((t, i) => i > game.cursor && !t);
+  game.cursor = next === -1 ? n : next;
   sfx.key();
+  render();
+}
+
+function selectTile(e) {
+  const t = e.target.closest('.row.current .tile');
+  if (!t || busy || game.over || t.dataset.i === '0') return;
+  unlock();
+  game.cursor = Number(t.dataset.i);
   render();
 }
 
 async function submit() {
   const { n, answer, input } = game;
-  if (input.length < n) { shakeRow(); sfx.back(); toast('Te weinig letters'); return; }
-  busy = true;
+  if (input.some((t) => !t)) { shakeRow(); sfx.back(); toast('Te weinig letters'); return; }
   const word = input.join('');
-  const row = game.rows.length;
   if (!lists[n].valid.has(word)) {
-    game.rows.push({ guess: word, result: Array(n).fill('invalid') });
-    game.input = [input[0]];
+    // geen beurt kwijt: rij trilt en begint opnieuw
+    resetInput();
     render();
-    const el = $('board').children[row];
-    el.classList.add('shake');
+    shakeRow();
     sfx.invalid();
-    toast(`${up(word)} staat niet in de woordenlijst. Beurt kwijt!`, 2200);
-    $('sr').textContent = `${up(word)} is geen geldig woord. Beurt kwijt.`;
-  } else {
-    const result = score(word, answer);
-    game.rows.push({ guess: word, result });
-    game.input = [tiles(answer)[0]];
-    await reveal(row);
-    $('sr').textContent = tiles(word).map((t, i) => `${up(t)} ${LABEL[result[i]]}`).join(', ');
+    toast(`${up(word)} staat niet in het woordenboek`, 2200);
+    $('sr').textContent = `${up(word)} is geen geldig woord. Probeer opnieuw.`;
+    return;
   }
+  busy = true;
+  const row = game.rows.length;
+  const result = score(word, answer);
+  game.rows.push({ guess: word, result });
+  resetInput();
+  await reveal(row);
+  $('sr').textContent = tiles(word).map((t, i) => `${up(t)} ${LABEL[result[i]]}`).join(', ');
   const last = game.rows[game.rows.length - 1];
   if (last.result.every((s) => s === 'correct')) finish(true);
   else if (game.rows.length >= TRIES) finish(false);
@@ -226,7 +244,7 @@ function finish(won) {
   if (settings.mode === 'free') {
     stats.played++;
     if (won) {
-      const pts = Math.max(0, POINTS - HINT_COST * game.hints);
+      const pts = POINTS;
       sessionScore += pts;
       stats.won++; stats.streak++;
       stats.bestStreak = Math.max(stats.bestStreak, stats.streak);
@@ -264,9 +282,10 @@ function hint() {
   const k = known(game.answer, game.rows, game.revealed);
   const open = k.map((t, i) => (t ? -1 : i)).filter((i) => i >= 0);
   if (open.length <= 1) { toast('Geen hints meer voor dit woord'); return; }
+  if (sessionScore < HINT_COST) { sfx.back(); toast(`Niet genoeg punten voor een hint (${HINT_COST} nodig)`, 2200); return; }
   const pos = open[Math.floor(Math.random() * open.length)];
   game.revealed.push(pos);
-  game.hints++;
+  sessionScore -= HINT_COST;
   sfx.hint();
   toast(`Hint: ${up(tiles(game.answer)[pos])} op plek ${pos + 1} (−${HINT_COST} punten)`, 2500);
   render();
@@ -359,6 +378,7 @@ document.addEventListener('keydown', (e) => {
   if (b) { b.classList.add('pressed'); setTimeout(() => b.classList.remove('pressed'), 100); }
 });
 $('hintBtn').addEventListener('click', hint);
+$('board').addEventListener('click', selectTile);
 $('nextBtn').addEventListener('click', () => {
   unlock();
   if (settings.mode === 'daily') { settings.mode = 'free'; store.set('mode', 'free'); }

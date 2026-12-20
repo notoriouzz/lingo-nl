@@ -4,10 +4,9 @@ import { tiles, score, mergeKeys, known, dailyAnswer, dayNumber, shareText } fro
 
 const S = (g, a) => score(g, a).map((s) => ({ correct: 'R', present: 'Y', absent: '.' })[s]).join('');
 
-test('ij telt als één letter', () => {
-  assert.deepEqual(tiles('fijne'), ['f', 'ij', 'n', 'e']);
-  assert.deepEqual(tiles('IJzer'), ['ij', 'z', 'e', 'r']);
-  assert.equal(tiles('bijten').length, 5);
+test('ij is gewoon twee letters', () => {
+  assert.deepEqual(tiles('fijne'), ['f', 'i', 'j', 'n', 'e']);
+  assert.equal(tiles('IJzer').length, 5);
 });
 
 test('alles goed / alles fout', () => {
@@ -40,10 +39,8 @@ test('drie in gok, twee in woord: hoogstens twee gemarkeerd', () => {
   assert.deepEqual(r, ['present', 'correct', 'absent', 'absent', 'absent']);
 });
 
-test('ij wordt als geheel vergeleken', () => {
-  assert.equal(S('fijn', 'fijn'), 'RRR');
-  // losse j en i matchen geen ij
-  assert.equal(S('fji', 'fijn'), 'R..');
+test('i en j worden los beoordeeld', () => {
+  assert.equal(S('fjine', 'fijne'), 'RYYRR');
 });
 
 test('toetsen worden alleen beter', () => {
@@ -75,5 +72,5 @@ test('deeltekst verklapt het woord niet', () => {
   const t = shareText({ day: 3, length: 5, rows, won: true, maxTries: 5 });
   assert.ok(!t.includes('paard'));
   assert.match(t, /2\/5/);
-  assert.match(t, /🟥🟥🟥🟥⬛/);
+  assert.match(t, /🟩🟩🟩🟩⬛/);
 });

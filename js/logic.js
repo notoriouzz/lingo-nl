@@ -1,12 +1,12 @@
 // Pure spellogica (geen DOM), zodat het in de browser én in Node-tests draait.
 
-/** Splitst een woord in vakjes; "ij" telt als één letter, zoals in Nederlands Lingo. */
+/** Splitst een woord in vakjes: één letter per vakje ("ij" is gewoon i + j). */
 export function tiles(word) {
-  return word.toLowerCase().match(/ij|./g) ?? [];
+  return [...word.toLowerCase()];
 }
 
 /**
- * Beoordeelt een gok. Geeft per vakje 'correct' (rood vierkant), 'present' (gele cirkel)
+ * Beoordeelt een gok. Geeft per vakje 'correct' (groen), 'present' (gele cirkel)
  * of 'absent'. Een letter wordt nooit vaker gemarkeerd dan hij in het woord voorkomt.
  */
 export function score(guess, answer) {
@@ -24,7 +24,7 @@ export function score(guess, answer) {
 }
 
 const RANK = { absent: 1, present: 2, correct: 3 };
-/** Werkt de toetsenbordstatus bij: een toets kan alleen "beter" worden (fout < geel < rood). */
+/** Werkt de toetsenbordstatus bij: een toets kan alleen "beter" worden (fout < geel < groen). */
 export function mergeKeys(keys, guess, result) {
   const out = { ...keys };
   tiles(guess).forEach((t, i) => {
@@ -33,7 +33,7 @@ export function mergeKeys(keys, guess, result) {
   return out;
 }
 
-/** Vakjes waarvan de juiste letter al bekend is (eerste letter + alle rode), voor voorinvullen. */
+/** Vakjes waarvan de juiste letter al bekend is (eerste letter + alle groene), voor voorinvullen. */
 export function known(answer, rows, revealed = []) {
   const a = tiles(answer);
   return a.map((t, i) =>
@@ -58,7 +58,7 @@ const gcd = (a, b) => (b ? gcd(b, a % b) : a);
 
 /** Deelbaar resultaat zonder het woord te verklappen. */
 export function shareText({ day, length, rows, won, maxTries }) {
-  const icon = { correct: '🟥', present: '🟡', absent: '⬛', invalid: '⬜' };
+  const icon = { correct: '🟩', present: '🟡', absent: '⬛' };
   const grid = rows.map((r) => r.result.map((s) => icon[s]).join('')).join('\n');
   return `Lingo NL #${day} (${length} letters) ${won ? rows.length : 'X'}/${maxTries}\n${grid}`;
 }
