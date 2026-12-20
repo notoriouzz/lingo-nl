@@ -1,0 +1,4 @@
+.claude/
+node_modules/
+# voorbeeldscreenshots van een ander spel horen niet in de publieke repo
+*.jpg

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Lingo NL – woordspel</title>
+  <meta name="description" content="Nederlandstalig woordspel in Lingo-stijl: raad het woord in 5 pogingen.">
+  <meta name="theme-color" content="#f4e4c8">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%238f5225'/%3E%3Crect x='7' y='7' width='18' height='18' rx='2' fill='%23c62828'/%3E%3C/svg%3E">
+  <script>
+    // Thema vóór het tekenen zetten, anders flitst de pagina eerst licht.
+    try {
+      const t = JSON.parse(localStorage.getItem('lingo.theme')) || 'system';
+      const dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    } catch { document.documentElement.dataset.theme = 'light'; }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-6 1-9Z" fill="#f28c1b"/><path d="M12 12c1 2 3 3 3 5a3 3 0 0 1-6 0c0-1.5 1-2.5 1.5-3 .2 1 .8 1.5 1.5 1.5 0-1.5-.5-2.5 0-3.5Z" fill="#ffd34d"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7 6-7Zm3 4 6 6m0-6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+  </svg>
+
+  <div class="app">
+    <header class="top">
+      <button class="round" id="menuBtn" aria-label="Menu en instellingen" aria-haspopup="dialog"><svg><use href="#i-menu"/></svg></button>
+      <div class="pill" id="pill">
+        <span class="mode" id="modeLabel">Vrij spel</span>
+        <span class="stat"><svg class="flame"><use href="#i-flame"/></svg><span id="streak">0</span></span>
+        <span class="stat"><span class="sr-only">Score</span><span id="score">0</span> pt</span>
+      </div>
+      <button class="round" id="hintBtn" aria-label="Hint: onthul een letter (kost 5 punten)"><svg><use href="#i-bulb"/></svg></button>
+    </header>
+
+    <main class="stage">
+      <div class="board" id="board" role="grid" aria-label="Speelbord"></div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      <div class="sr-only" id="sr" aria-live="polite"></div>
+      <div class="after" id="after" hidden>
+        <button class="btn primary" id="nextBtn">Volgend woord</button>
+        <button class="btn" id="shareBtn" hidden>Deel resultaat</button>
+      </div>
+    </main>
+
+    <div class="keyboard" id="keyboard" aria-label="Toetsenbord"></div>
+  </div>
+
+  <dialog id="menu" aria-labelledby="menuTitle">
+    <form method="dialog" class="panel">
+      <div class="panel-head">
+        <h2 id="menuTitle">Lingo NL</h2>
+        <button class="round small" value="close" aria-label="Menu sluiten">✕</button>
+      </div>
+
+      <fieldset>
+        <legend>Spelvorm</legend>
+        <div class="seg">
+          <label><input type="radio" name="mode" value="free"><span>Vrij spel</span></label>
+          <label><input type="radio" name="mode" value="daily"><span>Woord van de dag</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Woordlengte</legend>
+        <div class="seg">
+          <label><input type="radio" name="len" value="5"><span>5</span></label>
+          <label><input type="radio" name="len" value="6"><span>6</span></label>
+          <label><input type="radio" name="len" value="7"><span>7</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Thema</legend>
+        <div class="seg">
+          <label><input type="radio" name="theme" value="system"><span>Systeem</span></label>
+          <label><input type="radio" name="theme" value="light"><span>Licht</span></label>
+          <label><input type="radio" name="theme" value="dark"><span>Donker</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Geluid</legend>
+        <label class="row"><input type="checkbox" id="soundOn"> Geluid aan</label>
+        <label class="row">Volume <input type="range" id="volume" min="0" max="1" step="0.05"></label>
+      </fieldset>
+
+      <details>
+        <summary>Statistieken</summary>
+        <dl class="stats" id="stats"></dl>
+      </details>
+
+      <details>
+        <summary>Spelregels</summary>
+        <div class="rules">
+          <p>Raad het woord in 5 pogingen. De eerste letter staat er al.</p>
+          <ul>
+            <li><span class="demo hit">A</span> rood vierkant: goede letter op de goede plek.</li>
+            <li><span class="demo near">A</span> gele cirkel: letter zit in het woord, maar op een andere plek.</li>
+            <li><span class="demo">A</span> geen markering: letter zit niet in het woord.</li>
+          </ul>
+          <p><strong>IJ</strong> telt als één letter. Typ i en dan j, of gebruik de IJ-toets.</p>
+          <p>Een woord dat niet bestaat kost een beurt. Elk geraden woord is 25 punten; een hint kost 5.</p>
+          <p>Woord van de dag: voor iedereen hetzelfde, één keer per dag per woordlengte.</p>
+        </div>
+      </details>
+
+      <p class="credit">Woorden: <a href="https://github.com/OpenTaal/opentaal-wordlist" target="_blank" rel="noopener">OpenTaal</a> (BSD / CC BY 3.0)</p>
+    </form>
+  </dialog>
+
+  <div class="confetti" id="confetti" aria-hidden="true"></div>
+</body>
+</html>
