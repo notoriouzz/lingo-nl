@@ -1,6 +1,6 @@
 // ?v=<commit> uit index.html (ingevuld bij deploy) doorgeven, zodat een update nooit uit de browsercache komt.
 const V = new URL(import.meta.url).search;
-const { tiles, score, mergeKeys, known, dayNumber, dailyAnswer, shareText } = await import(`./logic.js${V}`);
+const { tiles, score, mergeKeys, known, dayNumber, dailyAnswer, shareText, addDailyWin, currentStreak } = await import(`./logic.js${V}`);
 const { unlock, setVolume, setEnabled, sfx } = await import(`./audio.js${V}`);
 
 const TRIES = 5, POINTS = 25, HINT_COST = 5;
@@ -22,8 +22,11 @@ const settings = {
   level: store.get('level', 0), freeHints: store.get('freeHints', false),
 };
 const stats = store.get('stats', { played: 0, won: 0, streak: 0, bestStreak: 0, bestScore: 0 });
+const dailyStats = store.get('dailyStats', { streak: 0, best: 0, last: -9 });
+// De score hoort bij deze sessie, maar moet een herlaadbeurt overleven (telefoons gooien tabbladen op de achtergrond weg).
 let sessionScore = 0;
-let lists = {}, game, busy = false, lastAnswer;
+try { sessionScore = Number(sessionStorage.getItem('lingo.score')) || 0; } catch { /* geen opslag */ }
+let lists = {}, game, busy = false, lastAnswer, loading = 0;
 
 const up = (t) => t.toUpperCase();
 
@@ -37,15 +40,34 @@ async function loadList(n) {
   return lists[n];
 }
 
+const saveKey = (n, day) => (day === null ? `free.${n}.${settings.level}` : `daily.${n}.${day}`);
+
+function saveGame() {
+  const { key, answer, rows, revealed, over, won } = game;
+  store.set(key, { rows, over, won, ...(game.day === null && { answer, revealed }) });
+  try { sessionStorage.setItem('lingo.score', sessionScore); } catch { /* geen opslag */ }
+}
+
+/** Start een spel, of gaat verder met het onafgemaakte spel van deze spelvorm, lengte en niveau. */
 async function newGame() {
   busy = true;
-  const n = settings.len, list = await loadList(n);
-  let answer, day = null, saved = null;
-  if (settings.mode === 'daily') {
-    day = dayNumber();
+  const token = ++loading;
+  const n = settings.len, day = settings.mode === 'daily' ? dayNumber() : null, key = saveKey(n, day);
+  let list;
+  try { list = await loadList(n); } catch {
+    if (token === loading) toast('Kon de woordenlijst niet laden. Controleer je verbinding en herlaad de pagina.', 8000);
+    return;
+  }
+  if (token !== loading) return; // intussen is er iets anders gekozen
+  let answer, saved = store.get(key, null);
+  if (day !== null) {
     answer = dailyAnswer(list.answers, day);
-    saved = store.get(`daily.${n}.${day}`, null);
+    // na een wijziging van de woordenlijst kan het dagwoord anders zijn; oude beurten kloppen dan niet meer
+    if (saved && !saved.rows.every((r) => score(r.guess, answer).join() === r.result.join())) saved = null;
+  } else if (saved && !saved.over && list.answers.includes(saved.answer)) {
+    answer = saved.answer;
   } else {
+    saved = null;
     // answers staat op volgorde van gangbaar naar zeldzaam: niveau 0/1/2 = eerste/middelste/laatste derde
     const third = Math.ceil(list.answers.length / 3);
     const pool = list.answers.slice(settings.level * third, (settings.level + 1) * third);
@@ -53,16 +75,13 @@ async function newGame() {
     while (answer === lastAnswer && pool.length > 1);
     lastAnswer = answer;
   }
-  game = { answer, n, day, rows: saved?.rows ?? [], revealed: [], over: saved?.over ?? false, won: saved?.won ?? false };
+  game = { key, answer, n, day, rows: saved?.rows ?? [], revealed: saved?.revealed ?? [], over: saved?.over ?? false, won: saved?.won ?? false };
   resetInput();
+  saveGame();
   $('board').style.setProperty('--n', n);
-  $('after').hidden = true;
   busy = false;
   render();
-  if (game.over) {
-    toast(game.won ? 'Je hebt het woord van vandaag al geraden!' : `Het woord van vandaag was ${up(answer)}.`, 3000);
-    showAfter();
-  }
+  showAfter();
 }
 
 /** Lege invoerrij; de gegeven eerste letter staat er alleen als vage hulp, typen begint in vakje 0. */
@@ -86,7 +105,9 @@ function tileEl(letter, cls = '', label = '') {
 }
 
 function render(skipRow = -1) {
-  const { n, rows, input, over, cursor } = game;
+  const { n, rows, input, cursor } = game;
+  const revealing = skipRow >= 0; // tijdens het omdraaien nog niets verklappen
+  const over = game.over || revealing;
   const hints = known(game.answer, rows, game.revealed);
   const board = $('board');
   board.replaceChildren();
@@ -108,11 +129,15 @@ function render(skipRow = -1) {
     }
     board.append(row);
   }
+  $('hintBtn').disabled = game.day !== null || over;
+  document.querySelector('.enter').classList.toggle('ready', !over && input.every(Boolean));
+  if (revealing) return;
   renderKeys();
-  $('modeLabel').textContent = settings.mode === 'daily' ? `Dag #${game.day}` : 'Vrij spel';
-  $('streak').textContent = stats.streak;
+  const daily = game.day !== null;
+  $('modeLabel').textContent = daily ? `Dag #${game.day}` : 'Vrij spel';
+  $('streak').textContent = daily ? currentStreak(dailyStats, dayNumber()) : stats.streak;
+  $('scoreStat').hidden = daily;
   $('score').textContent = sessionScore;
-  $('hintBtn').disabled = settings.mode === 'daily' || over;
   $('hintBtn').setAttribute('aria-label', settings.freeHints ? 'Hint: onthul een letter (gratis)' : `Hint: onthul een letter (kost ${HINT_COST} punten)`);
 }
 
@@ -175,7 +200,7 @@ function shakeRow() {
 function press(k) {
   unlock();
   if (busy) return;
-  if (game.over) { if (k === 'enter' && settings.mode === 'free') newGame(); return; }
+  if (game.over) { if (k === 'enter' && game.day === null) newGame(); return; }
   const { input, n } = game;
   if (k === 'enter') return submit();
   if (k === 'back') {
@@ -215,28 +240,31 @@ async function submit() {
     return;
   }
   busy = true;
-  const row = game.rows.length;
+  const g = game, row = g.rows.length;
   const result = score(word, answer);
-  game.rows.push({ guess: word, result });
+  g.rows.push({ guess: word, result });
+  g.won = word === answer;
+  g.over = g.won || g.rows.length >= TRIES;
   resetInput();
-  await reveal(row);
-  $('sr').textContent = tiles(word).map((t, i) => `${up(t)} ${LABEL[result[i]]}`).join(', ');
-  const last = game.rows[game.rows.length - 1];
-  if (last.result.every((s) => s === 'correct')) finish(true);
-  else if (game.rows.length >= TRIES) finish(false);
-  else saveDaily();
+  // Eerst opslaan, dan pas onthullen: herladen tijdens de animatie levert geen gratis beurt op.
+  if (g.over) record();
+  saveGame();
+  await reveal(g, row);
+  if (g !== game) return; // tijdens het onthullen is een ander spel gekozen
   busy = false;
   render();
-  if (game.won) $('board').children[row].classList.add('win');
+  $('sr').textContent = tiles(word).map((t, i) => `${up(t)} ${LABEL[result[i]]}`).join(', ');
+  if (g.over) celebrate(row);
 }
 
-async function reveal(row) {
+async function reveal(g, row) {
   render(row);
   const cells = [...$('board').children[row].children];
-  const { result } = game.rows[row];
+  const { result } = g.rows[row];
   for (let i = 0; i < cells.length; i++) {
     const c = cells[i];
     if (!reduced.matches) { c.classList.add('flip'); await sleep(140); }
+    if (g !== game) return;
     c.classList.add(CLASS[result[i]]);
     c.setAttribute('aria-label', `${c.textContent}, ${LABEL[result[i]]}`);
     ({ correct: sfx.hit, present: sfx.near, absent: sfx.miss })[result[i]]();
@@ -244,46 +272,65 @@ async function reveal(row) {
   }
 }
 
-function finish(won) {
-  game.over = true; game.won = won;
-  if (settings.mode === 'free') {
-    stats.played++;
-    if (won) {
-      const pts = POINTS;
-      sessionScore += pts;
-      stats.won++; stats.streak++;
-      stats.bestStreak = Math.max(stats.bestStreak, stats.streak);
-      stats.bestScore = Math.max(stats.bestScore, sessionScore);
-      toast(`Goed zo! +${pts} punten`, 2500);
-    } else {
-      stats.streak = 0;
-      toast(`Helaas! Het woord was ${up(game.answer)}`, 4000);
-    }
-    store.set('stats', stats);
-  } else {
-    toast(won ? 'Woord van de dag geraden!' : `Helaas! Het woord was ${up(game.answer)}`, 4000);
+/** Werkt score en statistieken bij zodra een spel is afgelopen. */
+function record() {
+  if (game.day !== null) {
+    if (game.won) store.set('dailyStats', Object.assign(dailyStats, addDailyWin(dailyStats, game.day)));
+    return;
   }
-  if (won) { sfx.win(); confetti(); } else sfx.lose();
-  $('sr').textContent = won ? 'Geraden!' : `Niet geraden. Het woord was ${up(game.answer)}.`;
-  saveDaily();
+  stats.played++;
+  if (game.won) {
+    sessionScore += POINTS;
+    stats.won++; stats.streak++;
+    stats.bestStreak = Math.max(stats.bestStreak, stats.streak);
+    stats.bestScore = Math.max(stats.bestScore, sessionScore);
+    stats.dist ??= Array(TRIES).fill(0);
+    stats.dist[game.rows.length - 1]++;
+  } else stats.streak = 0;
+  store.set('stats', stats);
+}
+
+function celebrate(row) {
+  if (game.won) {
+    $('board').children[row].classList.add('win');
+    sfx.win(); confetti();
+    if (game.day === null) toast(`Goed zo! +${POINTS} punten`, 2500);
+  } else sfx.lose();
   showAfter();
+  $('sr').textContent = `${$('resultTitle').textContent} Het woord was ${up(game.answer)}.`;
 }
 
-function saveDaily() {
-  if (settings.mode === 'daily') store.set(`daily.${game.n}.${game.day}`, { rows: game.rows, over: game.over, won: game.won });
-}
-
+/** Uitslag op de plek van het toetsenbord, zodat het bord en het juiste woord zichtbaar blijven. */
 function showAfter() {
-  $('after').hidden = false;
-  const daily = settings.mode === 'daily';
+  $('after').hidden = !game.over;
+  $('keyboard').classList.toggle('away', game.over);
+  if (!game.over) return;
+  const daily = game.day !== null, t = game.rows.length;
+  $('resultTitle').textContent = game.won ? `Geraden in ${t} ${t === 1 ? 'beurt' : 'beurten'}!` : 'Helaas, niet geraden.';
+  $('resultWord').textContent = up(game.answer);
+  $('countdown').hidden = !daily;
   $('nextBtn').textContent = daily ? 'Speel vrij spel' : 'Volgend woord';
   $('shareBtn').hidden = !daily;
-  (daily ? $('shareBtn') : $('nextBtn')).focus({ preventScroll: true });
+  updateCountdown();
+  if (!$('menu').open) (daily ? $('shareBtn') : $('nextBtn')).focus({ preventScroll: true });
+}
+
+function updateCountdown() {
+  const now = new Date();
+  const min = Math.ceil((new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now) / 60000);
+  $('countdown').textContent = `Nieuw woord over ${Math.floor(min / 60)} u ${min % 60} min`;
+}
+
+/** Na middernacht: klaar of nog niet begonnen? Dan het nieuwe dagwoord; een lopend spel mag af. */
+function checkDay() {
+  if (!game || busy || game.day === null) return;
+  if (game.day !== dayNumber() && (game.over || !game.rows.length)) newGame();
+  else updateCountdown();
 }
 
 function hint() {
   unlock();
-  if (busy || game.over || settings.mode === 'daily') return;
+  if (busy || game.over || game.day !== null) return;
   const k = known(game.answer, game.rows, game.revealed);
   const open = k.map((t, i) => (t ? -1 : i)).filter((i) => i >= 0);
   if (!open.length) { toast('Alle letters zijn al bekend'); return; }
@@ -292,6 +339,7 @@ function hint() {
   const pos = open[Math.floor(Math.random() * open.length)];
   game.revealed.push(pos);
   sessionScore -= cost;
+  saveGame();
   sfx.hint();
   toast(`Hint: ${up(tiles(game.answer)[pos])} op plek ${pos + 1}${cost ? ` (−${cost} punten)` : ''}`, 2500);
   render();
@@ -319,7 +367,7 @@ async function share() {
   try {
     if (navigator.share) await navigator.share({ text });
     else { await navigator.clipboard.writeText(text); toast('Resultaat gekopieerd!'); }
-  } catch { /* delen geannuleerd */ }
+  } catch (e) { if (e.name !== 'AbortError') toast('Delen is niet gelukt'); }
 }
 
 /* ---------- menu & instellingen ---------- */
@@ -331,16 +379,31 @@ function applyTheme() {
 
 function renderStats() {
   const rows = [['Gespeeld', stats.played], ['Gewonnen', stats.played ? `${Math.round((stats.won / stats.played) * 100)}%` : '–'],
-    ['Huidige reeks', stats.streak], ['Langste reeks', stats.bestStreak], ['Score deze sessie', sessionScore], ['Beste score', stats.bestScore]];
+    ['Huidige reeks', stats.streak], ['Langste reeks', stats.bestStreak], ['Score deze sessie', sessionScore], ['Beste score', stats.bestScore],
+    ['Dagreeks (woord van de dag)', currentStreak(dailyStats, dayNumber())], ['Langste dagreeks', dailyStats.best]];
   $('stats').replaceChildren(...rows.flatMap(([k, v]) => {
     const dt = document.createElement('dt'), dd = document.createElement('dd');
     dt.textContent = k; dd.textContent = v;
     return [dt, dd];
   }));
+  const dist = stats.dist ?? Array(TRIES).fill(0), max = Math.max(1, ...dist);
+  $('dist').replaceChildren(...dist.map((v, i) => {
+    const li = document.createElement('li');
+    li.textContent = v;
+    li.style.setProperty('--w', v / max);
+    li.setAttribute('aria-label', `In beurt ${i + 1}: ${v} keer`);
+    return li;
+  }));
 }
 
 function setupMenu() {
   const form = $('menu').querySelector('form');
+  // Na een klik geen focus laten staan, anders opent een fysieke Enter het menu opnieuw (of koopt nog een hint).
+  let byPointer = false;
+  $('menuBtn').addEventListener('click', (e) => { byPointer = e.detail > 0; });
+  $('hintBtn').addEventListener('click', (e) => { if (e.detail > 0) $('hintBtn').blur(); });
+  $('menu').addEventListener('close', () => { if (byPointer) $('menuBtn').blur(); });
+  $('menu').addEventListener('click', (e) => { if (e.target === $('menu')) $('menu').close(); }); // klik naast het paneel
   $('menuBtn').addEventListener('click', () => {
     unlock();
     form.mode.value = settings.mode;
@@ -380,7 +443,7 @@ document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || $('menu').open) return;
   if (e.target.closest?.('button') && (e.key === 'Enter' || e.key === ' ')) return; // laat knoppen zelf reageren
   const k = e.key.toLowerCase();
-  if (k === 'enter') press('enter');
+  if (k === 'enter') { if (!e.repeat) press('enter'); }
   else if (k === 'backspace') press('back');
   else if (/^[a-z]$/.test(k)) press(k);
   else return;
@@ -397,10 +460,18 @@ $('nextBtn').addEventListener('click', () => {
 });
 $('shareBtn').addEventListener('click', share);
 darkMq.addEventListener('change', applyTheme);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDay(); });
+setInterval(checkDay, 20000);
 
 applyTheme();
 setVolume(settings.volume);
 setEnabled(settings.sound);
 buildKeyboard();
 setupMenu();
-newGame().catch(() => toast('Kon de woordenlijst niet laden. Herlaad de pagina.', 8000));
+newGame().then(() => {
+  if (store.get('seen', false) || stats.played) return;
+  store.set('seen', true);
+  toast('Raad het woord in 5 pogingen. De spelregels staan in het menu.', 5000);
+});
+// Offline spelen; niet tijdens ontwikkelen, anders zie je je eigen wijzigingen niet.
+if (V && V !== '?v=dev') navigator.serviceWorker?.register(`sw.js${V}`).catch(() => { /* speelt dan gewoon online */ });

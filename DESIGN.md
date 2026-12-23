@@ -1,4 +1,4 @@
-# DESIGN.md — Lingo NL
+# DESIGN.md — Woordspel NL
 
 Inspiratie: de "beveled console-plate"-aanpak uit `nintendo-2001` (VoltAgent/awesome-design-md): elk paneel is een
 afgeschuinde plaat met lichte bovenrand en donkere onderrand, met felle signaalkleuren op een rustige basis.
@@ -28,12 +28,16 @@ bordframe, en de signaalkleuren groen en geel. Geen merknamen, logo's of beeldma
 
 ## Typografie
 - **Fredoka** (600/700) voor tegels, toetsen en koppen; **Nunito** (400/700) voor lopende tekst.
-- Tegelletters: `clamp(22px, 7vw, 34px)`, 700, hoofdletters. Toetsen: 17–18px, 700.
+- Tegelletters: 15–34px, schaalt mee met de bordbreedte (`cqw`), 700, hoofdletters. Toetsen: 17–18px, 700.
 
 ## Vorm en ruimte
 - Radius: tegels 12px, toetsen 8px, panelen 18px, pillen 999px. Goed-tegel houdt dezelfde vorm, alleen de kleur verandert.
 - Bevel: `inset 0 2px 0 rgba(255,255,255,.18)` + `0 4px 0 var(--wood-edge)`. Indrukken: 3px omlaag, schaduw naar 1px.
 - Spacing-schaal 4/8/12/16/24. Tegelgap 6px. Toetsgap 5px. Touch-doelen ≥ 44px hoog.
+
+## Logo
+`icons/logo.svg`: groene tegel met een W op honinghout, met drie stippen voor de letters die je nog moet raden.
+De PNG's (180, 192, 512 en `share.png`) zijn hiervan afgeleid.
 
 ## Componenten
 - **Kop**: menuknop (links), pil met score + reeks (vlam-SVG) in het midden, hint-lampje (rechts). Ronde houten knoppen.
@@ -41,6 +45,9 @@ bordframe, en de signaalkleuren groen en geel. Geen merknamen, logo's of beeldma
   Het vakje waar de volgende letter komt heeft een geel kader; tikken op een vakje verplaatst dat kader.
 - **Toetsenbord**: QWERTY in 3 rijen + backspace, brede ENTER-balk eronder. Toetsen kleuren mee:
   groen, geel (met klein rondje), donkergrijs (foute letter, nog klikbaar).
+  ENTER wordt groen zodra de rij vol is.
+- **Uitslag**: komt op de plek van het toetsenbord, met het juiste woord, zodat het bord zichtbaar blijft.
+- **Liggend (telefoon)**: bord links, toetsenbord rechts.
 - **Melding**: houten toast bovenin, ook voorgelezen via `aria-live`.
 - **Menu**: `<dialog>`-paneel met modus, woordlengte, thema, geluid, volume, spelregels en statistieken.
 

@@ -3,10 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Lingo NL – woordspel</title>
-  <meta name="description" content="Nederlandstalig woordspel in Lingo-stijl: raad het woord in 5 pogingen.">
+  <title>Woordspel NL – raad het woord</title>
+  <meta name="description" content="Gratis Nederlands woordspel: raad het woord in 5 pogingen, met elke dag een nieuw woord.">
   <meta name="theme-color" content="#f4e4c8">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%238f5225'/%3E%3Crect x='7' y='7' width='18' height='18' rx='4' fill='%232e7d32'/%3E%3C/svg%3E">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="nl_NL">
+  <meta property="og:title" content="Woordspel NL – raad het woord in 5 pogingen">
+  <meta property="og:description" content="Gratis Nederlands woordspel met elke dag een nieuw woord. Zonder account of reclame.">
+  <meta property="og:url" content="https://notoriouzz.github.io/lingo-nl/">
+  <meta property="og:image" content="https://notoriouzz.github.io/lingo-nl/icons/share.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://notoriouzz.github.io/lingo-nl/">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/180.png">
+  <link rel="icon" href="icons/logo.svg" type="image/svg+xml">
   <script>
     // Thema vóór het tekenen zetten, anders flitst de pagina eerst licht.
     try {
@@ -34,8 +44,8 @@
       <button class="round" id="menuBtn" aria-label="Menu en instellingen" aria-haspopup="dialog"><svg><use href="#i-menu"/></svg></button>
       <div class="pill" id="pill">
         <span class="mode" id="modeLabel">Vrij spel</span>
-        <span class="stat"><svg class="flame"><use href="#i-flame"/></svg><span id="streak">0</span></span>
-        <span class="stat"><span class="sr-only">Score</span><span id="score">0</span> pt</span>
+        <span class="stat"><svg class="flame" aria-hidden="true"><use href="#i-flame"/></svg><span class="sr-only">Reeks</span><span id="streak">0</span></span>
+        <span class="stat" id="scoreStat"><span class="sr-only">Score</span><span id="score">0</span> pt</span>
       </div>
       <button class="round" id="hintBtn" aria-label="Hint: onthul een letter (kost 5 punten)"><svg><use href="#i-bulb"/></svg></button>
     </header>
@@ -44,19 +54,24 @@
       <div class="board" id="board" role="grid" aria-label="Speelbord"></div>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
       <div class="sr-only" id="sr" aria-live="polite"></div>
-      <div class="after" id="after" hidden>
-        <button class="btn primary" id="nextBtn">Volgend woord</button>
-        <button class="btn" id="shareBtn" hidden>Deel resultaat</button>
-      </div>
     </main>
 
-    <div class="keyboard" id="keyboard" aria-label="Toetsenbord"></div>
+    <div class="keyboard" id="keyboard" role="group" aria-label="Toetsenbord"></div>
+    <section class="after" id="after" aria-label="Uitslag" hidden>
+      <h2 id="resultTitle"></h2>
+      <p>Het woord was <strong id="resultWord"></strong></p>
+      <p id="countdown"></p>
+      <div class="actions">
+        <button class="btn primary" id="nextBtn" type="button">Volgend woord</button>
+        <button class="btn" id="shareBtn" type="button" hidden>Deel resultaat</button>
+      </div>
+    </section>
   </div>
 
   <dialog id="menu" aria-labelledby="menuTitle">
     <form method="dialog" class="panel">
       <div class="panel-head">
-        <h2 id="menuTitle">Lingo NL</h2>
+        <h2 id="menuTitle"><img src="icons/logo.svg" width="40" height="40" alt=""> Woordspel NL</h2>
         <button class="round small" value="close" aria-label="Menu sluiten">✕</button>
       </div>
 
@@ -109,6 +124,8 @@
       <details>
         <summary>Statistieken</summary>
         <dl class="stats" id="stats"></dl>
+        <p class="dist-title">Geraden in beurt (vrij spel)</p>
+        <ol class="dist" id="dist"></ol>
       </details>
 
       <details>
@@ -123,7 +140,7 @@
           <p>Tik op een vakje om te kiezen waar je volgende letter komt (het gele kader).</p>
           <p>Bestaat je woord niet, dan trilt de rij en begin je die rij opnieuw. Elk geraden woord is 25 punten; een hint kost 5 punten (tenzij gratis hints aan staat) en kan alleen als je genoeg punten hebt.</p>
           <p>Moeilijkheid: Gemakkelijk geeft de meest gangbare woorden, Moeilijk de minst gangbare.</p>
-          <p>Woord van de dag: voor iedereen hetzelfde, één keer per dag per woordlengte.</p>
+          <p>Woord van de dag: voor iedereen hetzelfde, één keer per dag per woordlengte. Raad je elke dag minstens één dagwoord, dan groeit je dagreeks.</p>
         </div>
       </details>
 

@@ -12,7 +12,7 @@ export function unlock() {
     master.gain.value = volume;
     master.connect(ctx.destination);
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  if (ctx.state !== 'running') ctx.resume(); // iOS kent ook 'interrupted' (na een telefoontje)
 }
 export function setVolume(v) { volume = v; if (master) master.gain.value = v; }
 export function setEnabled(on) { enabled = on; }

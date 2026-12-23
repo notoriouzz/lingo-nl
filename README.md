@@ -1,6 +1,6 @@
-# Lingo NL
+# Woordspel NL
 
-Nederlandstalig woordspel in Lingo-stijl, speelbaar in de browser (gemaakt voor mobiel).
+Nederlands woordspel, speelbaar in de browser (gemaakt voor mobiel).
 **Spelen:** https://notoriouzz.github.io/lingo-nl/
 
 ## Spelregels
@@ -16,9 +16,11 @@ Nederlandstalig woordspel in Lingo-stijl, speelbaar in de browser (gemaakt voor 
 
 ## Spelvormen
 - **Vrij spel**: willekeurige woorden achter elkaar. 25 punten per geraden woord; score per sessie, reeks en beste score worden bewaard.
+  Een onafgemaakt woord blijft bewaard (per woordlengte en niveau), ook na herladen.
 - **Woord van de dag**: voor iedereen hetzelfde woord (afgeleid van de datum), één keer per dag per woordlengte, met een deelbaar emoji-resultaat dat het woord niet verklapt.
+  Minstens één dagwoord per dag geraden: dan groeit je dagreeks.
 
-Verder: fysiek en schermtoetsenbord, licht/donker/systeemthema, zelf gesynthetiseerd geluid (Web Audio) met aan/uit en volume, `prefers-reduced-motion`-ondersteuning.
+Verder: offline speelbaar en te installeren op het beginscherm (`sw.js`, `manifest.webmanifest`), fysiek en schermtoetsenbord, licht/donker/systeemthema, zelf gesynthetiseerd geluid (Web Audio) met aan/uit en volume, `prefers-reduced-motion`-ondersteuning.
 
 ## Ontwikkelen
 Geen build-stap of dependencies; alleen Node 18+ voor tests en het woordenscript.
@@ -28,6 +30,9 @@ npm test                # unittests (scoring, dubbele letters, woord van de dag)
 npm run build-words     # haalt de bronlijsten op en schrijft words/5.json, 6.json, 7.json
 python -m http.server   # lokaal spelen op http://localhost:8000
 ```
+
+De service worker staat lokaal uit (`?v=dev`); de deploy vult de commit in en zet hem daarmee aan.
+Een wijziging in `answers` verschuift ook het woord van de dag.
 
 Elk `words/<n>.json` bevat `answers` (gangbare woorden die oplossing kunnen zijn) en `valid` (alle toegestane gokken).
 Ontwerpkeuzes staan in [DESIGN.md](DESIGN.md).
@@ -39,5 +44,4 @@ Ontwerpkeuzes staan in [DESIGN.md](DESIGN.md).
   [FrequencyWords](https://github.com/hermitdave/FrequencyWords) van Hermit Dave (inhoud CC BY-SA 4.0, op basis van OpenSubtitles).
   Alleen de rangorde wordt gebruikt als filter; de woorden zelf komen uit OpenTaal.
 - **Lettertypen:** Fredoka en Nunito via Google Fonts (SIL Open Font License).
-- Geluiden zijn zelf gesynthetiseerd; er worden geen geluiden of beelden uit de tv-show gebruikt.
-  Dit is een fanproject zonder banden met de makers van het tv-programma Lingo.
+- Geluiden zijn zelf gesynthetiseerd; er worden geen geluiden of beelden van derden gebruikt.

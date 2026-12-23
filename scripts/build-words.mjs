@@ -12,7 +12,19 @@ const FREQ = 'https://raw.githubusercontent.com/hermitdave/FrequencyWords/master
 const LENGTHS = [5, 6, 7];
 const TOP_N = 30000; // alleen de 30k meest gebruikte woorden mogen oplossing zijn
 // Woorden die we niet als oplossing willen (scheldwoorden e.d.); ze blijven wel geldig als gok.
-const BLOCK = new Set(['kanker', 'tyfus', 'tering', 'klote', 'kut', 'lul', 'hoer', 'hoeren', 'neger', 'nikker', 'flikker', 'mongool', 'homo', 'sukkel', 'eikel', 'debiel', 'kloten', 'pik', 'piemel', 'neuken', 'drugs', 'cocaïne', 'pedo', 'nazi', 'joden', 'jood', 'bitch', 'anaal', 'anita', 'seks', 'sexy', 'porno', 'hitler', 'verkrachten', 'moord', 'moorden', 'zelfmoord']);
+const BLOCK = new Set(['kanker', 'tyfus', 'tering', 'klote', 'kut', 'lul', 'hoer', 'hoeren', 'neger', 'nikker', 'flikker', 'mongool', 'homo', 'sukkel', 'eikel', 'debiel', 'kloten', 'pik', 'piemel', 'neuken', 'drugs', 'cocaïne', 'pedo', 'nazi', 'joden', 'jood', 'bitch', 'anaal', 'anita', 'seks', 'sexy', 'porno', 'hitler', 'verkrachten', 'moord', 'moorden', 'zelfmoord',
+  // grof, seksueel of kwetsend
+  ...`penis lesbo dildo orgie kinky kreng gelul jihad tumor sperma vagina pissen gezeik kotsen kontje pooier hufter schoft rotzak
+    mietje zeiken vetzak dikzak kakken lullig lullen naaien stront scheet kolere pokken pissig racist rukken rukker lafbek zatlap
+    beffen mokkel incest fetisj viagra hitsig gigolo klysma rotkop vuilak sadist godver sodeju junkie schijt libido loeder poepen
+    kutwijf rotwijf zeikerd sloerie bordeel ontucht orgasme erectie condoom abortus syfilis lulkoek scrotum sodomie inteelt
+    pleuris rotjoch kontgat zuiplap gekloot slavin`.split(/\s+/),
+  // namen die in de bronlijst als gewoon woord staan
+  ...`peter henry tommy bobby chris clark kelly karen daisy penny teddy ellen janet jonas donna baker gemma dolly paddy jozef weber
+    rambo dixie dover rachel carter amanda parker nelson steven warren gloria jersey hunter walker boston palmer turner mulder
+    baxter dalton darren barbie potter jenner canada milaan violet cicero attila medina aurora beller county yankee jehova
+    spencer madison chester abraham tiffany maxwell madonna pullman goliath zeeland`.split(/\s+/),
+]);
 
 async function get(url) {
   const r = await fetch(url);

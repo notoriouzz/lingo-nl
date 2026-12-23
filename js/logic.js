@@ -56,9 +56,18 @@ export function dailyAnswer(answers, day) {
 }
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
 
+/** Dagreeks: dagen op rij met minstens één geraden dagwoord (meer lengtes op één dag tellen als één). */
+export function addDailyWin({ streak, best, last }, day) {
+  if (day <= last) return { streak, best, last };
+  const next = day === last + 1 ? streak + 1 : 1;
+  return { streak: next, best: Math.max(best, next), last: day };
+}
+/** De reeks loopt nog zolang gisteren of vandaag is geraden. */
+export const currentStreak = ({ streak, last }, today) => (last >= today - 1 ? streak : 0);
+
 /** Deelbaar resultaat zonder het woord te verklappen. */
 export function shareText({ day, length, rows, won, maxTries }) {
   const icon = { correct: '🟩', present: '🟡', absent: '⬛' };
   const grid = rows.map((r) => r.result.map((s) => icon[s]).join('')).join('\n');
-  return `Lingo NL #${day} (${length} letters) ${won ? rows.length : 'X'}/${maxTries}\n${grid}`;
+  return `Woordspel NL #${day} (${length} letters) ${won ? rows.length : 'X'}/${maxTries}\n${grid}`;
 }
